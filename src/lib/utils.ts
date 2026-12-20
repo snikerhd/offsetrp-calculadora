@@ -718,7 +718,7 @@ const ARMAS_ALTO = ["rifle", "espingarda", "ak", "ar15", "sniper", "draco", "ak-
 // Calibres de munição
 const MUN_BAIXO = ["balas baixo", "balas de baixo", "9mm", "balas 9mm"];
 const MUN_MEDIO = ["balas medio", "balas de medio", "45", "balas 45"];
-const MUN_ALTO = ["balas alto", "balas de alto", "556", "762", "balas rifle"];
+const MUN_ALTO = ["balas alto", "balas de alto", "556", "762", "balas rifle", "shotgun", "12 gauge"];
 
 // Parse quick input
 export function parseQuickInput(input: string, opts?: { posseMunicao?: boolean }): ParseResult {
@@ -926,6 +926,31 @@ export function parseQuickInput(input: string, opts?: { posseMunicao?: boolean }
       continue;
     }
 
+    // Verificar carregadores ANTES das balas (ex.: "carregador shotgun" é
+    // carregador alto calibre, não balas).
+    if (nome.includes("carregador")) {
+      let precoUnit = 0;
+      let tipoCarregador = "";
+      if (nome.includes("baixo")) {
+        precoUnit = 1800;
+        tipoCarregador = "baixo calibre";
+      } else if (nome.includes("medio") || nome.includes("médio") || nome.includes("smg")) {
+        precoUnit = 3000;
+        tipoCarregador = "medio calibre";
+      } else if (nome.includes("alto") || nome.includes("rifle") || nome.includes("shotgun")) {
+        precoUnit = 4200;
+        tipoCarregador = "alto calibre";
+      } else {
+        precoUnit = 1800; // Default
+      }
+
+      const subtotal = qtd * precoUnit;
+      const label = tipoCarregador ? `Carregador ${tipoCarregador}` : "Carregador";
+      result.municao.resultados.push(`  ${qtd}x ${label} x ${fmt(precoUnit)} = ${fmt(subtotal)}`);
+      result.municao.total += subtotal;
+      continue;
+    }
+
     // Verificar munição
     let tipoMun: string | null = null;
     for (const baixo of MUN_BAIXO) {
@@ -959,30 +984,6 @@ export function parseQuickInput(input: string, opts?: { posseMunicao?: boolean }
 
       const subtotal = qtd * precoUnit;
       result.municao.resultados.push(`  ${qtd}x Balas ${tipoMun} calibre x ${fmt(precoUnit)} = ${fmt(subtotal)}`);
-      result.municao.total += subtotal;
-      continue;
-    }
-
-    // Verificar carregadores
-    if (nome.includes("carregador")) {
-      let precoUnit = 0;
-      let tipoCarregador = "";
-      if (tipoMun === "baixo" || nome.includes("baixo")) {
-        precoUnit = 1800;
-        tipoCarregador = "baixo calibre";
-      } else if (tipoMun === "medio" || nome.includes("medio")) {
-        precoUnit = 3000;
-        tipoCarregador = "medio calibre";
-      } else if (tipoMun === "alto" || nome.includes("alto")) {
-        precoUnit = 4200;
-        tipoCarregador = "alto calibre";
-      } else {
-        precoUnit = 1800; // Default
-      }
-
-      const subtotal = qtd * precoUnit;
-      const label = tipoCarregador ? `Carregador ${tipoCarregador}` : "Carregador";
-      result.municao.resultados.push(`  ${qtd}x ${label} x ${fmt(precoUnit)} = ${fmt(subtotal)}`);
       result.municao.total += subtotal;
       continue;
     }

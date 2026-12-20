@@ -583,7 +583,7 @@ const ARMAS_ALTO = ["rifle", "espingarda", "ak", "ar15", "sniper", "draco", "ak-
 // Calibres de munição
 const MUN_BAIXO = ["balas baixo", "balas de baixo", "9mm", "balas 9mm"];
 const MUN_MEDIO = ["balas medio", "balas de medio", "45", "balas 45"];
-const MUN_ALTO = ["balas alto", "balas de alto", "556", "762", "balas rifle"];
+const MUN_ALTO = ["balas alto", "balas de alto", "556", "762", "balas rifle", "shotgun", "12 gauge"];
 
 // Parse quick input
 export function parseQuickInput(input: string): ParseResult {

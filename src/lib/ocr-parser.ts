@@ -1023,7 +1023,7 @@ const WEAPON_CALIBER: Record<string, string> = {
   "bullpup rifle": "alto", "advanced rifle": "alto", "military rifle": "alto",
   "tactical rifle": "alto", "rifle mk2": "alto", "double barrel": "alto",
   "assault rifle": "alto", "assault rifle mk2": "alto", "carbine rifle": "alto", "compact rifle": "alto", "gusenberg": "alto",
-  "shotgun": "alto", "spas": "alto", "draco": "alto", "famas": "alto",
+  "shotgun": "alto", "combat shotgun": "alto", "pump shotgun": "alto", "sawed-off shotgun": "alto", "spas": "alto", "draco": "alto", "famas": "alto",
   "assault smg": "medio", "machine pistol": "medio", "micro smg": "medio",
   "combat pdw": "medio", "smg": "medio", "p90": "medio", "tec9": "medio",
   "pistol 50": "baixo", "sns": "baixo", "vintage": "baixo", "revolver": "baixo",
@@ -1160,6 +1160,13 @@ if (extractPairs(rawText).length < 2) {
         continue;
       }
       const cal = weaponCaliber(prev.name);
+      if (cal) p.name = `balas ${cal} calibre`;
+    }
+    // Armas fora do catálogo (ex.: "Combat Shotgun - 22"): o número lido é a
+    // munição do calibre (o jogo mostra as munições dentro da arma), por isso
+    // conta como balas desse calibre em vez de item não reconhecido.
+    if (!phraseOf(p.name)) {
+      const cal = weaponCaliber(p.name);
       if (cal) p.name = `balas ${cal} calibre`;
     }
     qtyPairs.push({ ...p });
