@@ -195,6 +195,9 @@ const ALIASES: Array<[string, string, number?]> = [
   ["gusenberg", "arma alto calibre", 15],
   ["famas", "arma alto calibre", 15],
   ["shotgun", "arma alto calibre", 15],
+  ["combat shotgun", "arma alto calibre", 15],
+  ["pump shotgun", "arma alto calibre", 15],
+  ["sawed-off shotgun", "arma alto calibre", 15],
   ["spas", "arma alto calibre", 15],
   ["draco", "arma alto calibre", 15],
   ["mesa quimica", "mesa quimica"],
@@ -1160,13 +1163,6 @@ if (extractPairs(rawText).length < 2) {
         continue;
       }
       const cal = weaponCaliber(prev.name);
-      if (cal) p.name = `balas ${cal} calibre`;
-    }
-    // Armas fora do catálogo (ex.: "Combat Shotgun - 22"): o número lido é a
-    // munição do calibre (o jogo mostra as munições dentro da arma), por isso
-    // conta como balas desse calibre em vez de item não reconhecido.
-    if (!phraseOf(p.name)) {
-      const cal = weaponCaliber(p.name);
       if (cal) p.name = `balas ${cal} calibre`;
     }
     qtyPairs.push({ ...p });
