@@ -1263,7 +1263,9 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
                           <div className="text-xs font-bold text-gray-300">{item}</div>
                           <div className="text-[10px] text-gray-500">{fmt(preco)} €</div>
                         </div>
-                        {<img src={imgSrc} alt={item} className="w-16 h-16 object-contain" />}
+                        {/* Itens novos do Código Penal podem ainda não ter ícone em /items:
+                            nesse caso escondemos a imagem em vez de mostrar o ícone de erro. */}
+                        {<img src={imgSrc} alt={item} className="w-16 h-16 object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
                       </div>
                       <input
                         type="number"
