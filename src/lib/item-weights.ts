@@ -77,6 +77,7 @@ export const ITEM_CATALOG: ItemDef[] = [
   { name: "lockpick", displayName: "Lockpick", unitKg: 0.5, category: "equipamento", illegal: true },
   { name: "lockpick avancada", displayName: "Lockpick Avançada", unitKg: 0.5, category: "equipamento", illegal: true },
   { name: "algemas", displayName: "Algemas", unitKg: 0.1, category: "equipamento", illegal: true },
+  { name: "berbequim", displayName: "Berbequim", unitKg: 1, category: "equipamento", illegal: true },
   { name: "rebarbadora", displayName: "Rebarbadora", unitKg: 1, category: "equipamento", illegal: true },
   { name: "mining drill", displayName: "Mining Drill", unitKg: 0.2, category: "equipamento", illegal: false },
   { name: "pager", displayName: "Pager", unitKg: 0.5, category: "equipamento", illegal: true },
@@ -89,6 +90,7 @@ export const ITEM_CATALOG: ItemDef[] = [
   // ── Roubo / Assalto ──
   { name: "diamante bruto", displayName: "Diamante Bruto", unitKg: 0.1, category: "roubo", illegal: true },
   { name: "diamante", displayName: "Diamante", unitKg: 0.1, category: "roubo", illegal: true },
+  { name: "diamante rosa", displayName: "Diamante Rosa", unitKg: 0.1, category: "roubo", illegal: true },
   { name: "safiras", displayName: "Safiras", unitKg: 0.1, category: "roubo", illegal: true },
   { name: "barras ouro", displayName: "Barras de Ouro", unitKg: 1, category: "roubo", illegal: true },
   { name: "pepitas", displayName: "Pepitas", unitKg: 0.1, category: "roubo", illegal: true },
@@ -99,6 +101,9 @@ export const ITEM_CATALOG: ItemDef[] = [
   { name: "relogio ouro", displayName: "Relógio Ouro", unitKg: 0.2, category: "roubo", illegal: true },
   { name: "corrente", displayName: "Corrente de Ouro", unitKg: 0.1, category: "roubo", illegal: true },
   { name: "corrente 10k", displayName: "Corrente de Ouro 10K", unitKg: 0.15, category: "roubo", illegal: true },
+  // Novos itens do Código Penal (tribunal): colares na família das joias.
+  { name: "colar de esmeralda", displayName: "Colar de Esmeralda", unitKg: 0.1, category: "roubo", illegal: true },
+  { name: "colar de safira", displayName: "Colar de Safira", unitKg: 0.1, category: "roubo", illegal: true },
   { name: "anel", displayName: "Anel de Diamante", unitKg: 0.1, category: "roubo", illegal: true },
   { name: "perfume", displayName: "Perfume", unitKg: 0.2, category: "roubo", illegal: true },
   { name: "phone 7", displayName: "Phone 7", unitKg: 0.2, category: "roubo", illegal: true },
@@ -108,8 +113,10 @@ export const ITEM_CATALOG: ItemDef[] = [
   { name: "arma de colecao", displayName: "Arma de Coleção", unitKg: 1, category: "roubo", illegal: true }, // 2 (2.0) → 1 kg/un (captura real)
   { name: "tigre", displayName: "Tigre", unitKg: 0.5, category: "roubo", illegal: true },
   { name: "documentos", displayName: "Documentos", unitKg: 0.1, category: "roubo", illegal: true },
+  { name: "lotaria", displayName: "Lotaria", unitKg: 0.1, category: "roubo", illegal: true },
   { name: "aguia de bronze", displayName: "Águia de Bronze", unitKg: 2, category: "roubo", illegal: true },
   { name: "crypto pen", displayName: "Crypto Pen", unitKg: 0.1, category: "roubo", illegal: true },
+  { name: "pen malware", displayName: "Pen Malware", unitKg: 0.1, category: "roubo", illegal: true },
   { name: "coroa", displayName: "Coroa", unitKg: 2, category: "roubo", illegal: true }, // 2 (4.0) → 2 kg/un (captura real; era 0.3 e caía como "não identificado")
   { name: "pack safira", displayName: "Pack Safira", unitKg: 0.5, category: "roubo", illegal: true },
   { name: "idolo", displayName: "Ídolo", unitKg: 0.3, category: "roubo", illegal: true },
@@ -126,6 +133,7 @@ export const ITEM_CATALOG: ItemDef[] = [
   { name: "caixa eletronicos", displayName: "Caixa Eletrónicos", unitKg: 1, category: "roubo", illegal: true },
   { name: "caixa tabaco", displayName: "Caixa Tabaco", unitKg: 1, category: "roubo", illegal: true },
   { name: "caixa contrabando", displayName: "Caixa Contrabando", unitKg: 1, category: "roubo", illegal: true },
+  { name: "caixa de mercearia", displayName: "Caixa de Mercearia", unitKg: 1, category: "roubo", illegal: true },
   { name: "caixa arma", displayName: "Caixa Arma", unitKg: 1, category: "roubo", illegal: true },
 
   // ── Pesca ──
