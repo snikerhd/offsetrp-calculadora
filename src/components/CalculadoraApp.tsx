@@ -304,7 +304,6 @@ export default function CalculadoraApp() {
   const [relFiancaMeses, setRelFiancaMeses] = useState(0);
   const [relatorio, setRelatorio] = useState("");
   const [relCCCAD, setRelCCCAD] = useState("");
-  const [relMesesCAD, setRelMesesCAD] = useState(0);
   const [relValorCAD, setRelValorCAD] = useState(0);
   const [relImagemCC, setRelImagemCC] = useState("");
   const [relImagemUrl, setRelImagemUrl] = useState("");
@@ -372,6 +371,25 @@ export default function CalculadoraApp() {
   const allCCsWithEntries = Array.from(
     new Set([...Object.keys(cadPorCC), ...Object.keys(extraPorCC)])
   ).filter(cc => (cadPorCC[cc]?.length || 0) > 0 || (extraPorCC[cc]?.length || 0) > 0);
+
+  // CC que já existem no relatório (lista de suspeitos + CAD + extras), para o
+  // campo "Valor do CAD" os poder escolher em vez de escrever à mão.
+  const ccsDoRelatorio = Array.from(
+    new Set([
+      ...relCCs.split("\n").map((l) => l.trim()).filter(Boolean),
+      ...Object.keys(cadPorCC),
+      ...Object.keys(extraPorCC),
+    ])
+  );
+
+  // Meses de prisão e valor que já estão registados no CAD desse CC.
+  const resumoCADdoCC = (cc: string) => {
+    const entradas = cadPorCC[cc] || [];
+    return {
+      meses: entradas.reduce((s, e) => s + e.meses, 0),
+      valor: entradas.reduce((s, e) => s + e.multa, 0),
+    };
+  };
 
   // Theme
   const accentColor = department === 'DPSA' ? 'text-amber-400' : department === 'DPLS' ? 'text-blue-400' : 'text-white';
@@ -739,10 +757,18 @@ export default function CalculadoraApp() {
 
   const addValorCAD = () => {
     const cc = relCCCAD.trim();
-    if (!cc) { showAlert("Indique o CC."); return; }
-    addCAD(cc, `Valor recomendado CAD: ${fmt2(relValorCAD)} €`, relMesesCAD, relValorCAD);
-    setRelCCCAD(""); setRelMesesCAD(0); setRelValorCAD(0);
-    showAlert(`Valor de ${fmt2(relValorCAD)} € e ${relMesesCAD} meses adicionados ao CAD do CC '${cc}'.`);
+    if (!cc) { showAlert("Escolhe o CC."); return; }
+    if (!relValorCAD || relValorCAD <= 0) { showAlert("Indica o valor (€) recomendado pelo CAD."); return; }
+    const valor = relValorCAD;
+    // Os meses de prisão NÃO se escrevem aqui: já estão registados no CAD do CC
+    // (crimes adicionados na aba Coimas) e são somados no relatório. Se esta
+    // linha voltasse a levar os meses, a pena saía duplicada.
+    const { meses } = resumoCADdoCC(cc);
+    addCAD(cc, `Valor recomendado CAD: ${fmt2(valor)} €`, 0, valor);
+    setRelValorCAD(0);
+    showAlert(
+      `Valor de ${fmt2(valor)} € adicionado ao CC '${cc}'. A pena conta os ${meses.toFixed(1)} meses que o CAD já tem registados.`
+    );
   };
 
   // Associa uma imagem/evidência a um CC para aparecer automaticamente no relatório.
@@ -1497,9 +1523,36 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
             <div className={`bg-slate-900/60 backdrop-blur-md rounded-xl p-5 border border-white/5 ${neonShadow}`}>
               <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-300 mb-4">📋 Valor do CAD</h2>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div><label className={labelCls}>CC:</label><input value={relCCCAD} onChange={e => setRelCCCAD(e.target.value)} className={inputCls} /></div>
-                <div><label className={labelCls}>Meses:</label><input type="number" value={relMesesCAD} onChange={e => setRelMesesCAD(Number(e.target.value))} className={inputCls} /></div>
-                <div><label className={labelCls}>Valor (€):</label><input type="number" value={relValorCAD} onChange={e => setRelValorCAD(Number(e.target.value))} className={inputCls} /></div>
+                <div>
+                  <label className={labelCls}>CC:</label>
+                  <input
+                    list="ccs-do-relatorio"
+                    value={relCCCAD}
+                    onChange={e => setRelCCCAD(e.target.value)}
+                    className={inputCls}
+                    placeholder={ccsDoRelatorio.length ? "Escolhe o CC" : "Sem CC no relatório"}
+                  />
+                  <datalist id="ccs-do-relatorio">
+                    {ccsDoRelatorio.map(cc => <option key={cc} value={cc} />)}
+                  </datalist>
+                </div>
+                <div>
+                  <label className={labelCls}>Meses (automático):</label>
+                  <div className={`${inputCls} text-gray-300`}>
+                    {relCCCAD.trim() ? resumoCADdoCC(relCCCAD.trim()).meses : 0}
+                    <span className="text-[10px] text-gray-500"> meses</span>
+                  </div>
+                  <p className="text-[10px] text-gray-500 mt-1">
+                    Contados a partir dos crimes do CAD deste CC — já entram na sentença, não se repetem aqui.
+                  </p>
+                </div>
+                <div>
+                  <label className={labelCls}>Valor recomendado (€):</label>
+                  <input type="number" value={relValorCAD} onChange={e => setRelValorCAD(Number(e.target.value))} className={inputCls} />
+                  {relCCCAD.trim() && (
+                    <p className="text-[10px] text-gray-500 mt-1">CAD registado: {fmt2(resumoCADdoCC(relCCCAD.trim()).valor)} €</p>
+                  )}
+                </div>
                 <div className="flex items-end"><button onClick={addValorCAD} className={`w-full py-2 rounded text-xs font-bold uppercase ${fillBtnTheme} cursor-pointer`}>Adicionar</button></div>
               </div>
             </div>
