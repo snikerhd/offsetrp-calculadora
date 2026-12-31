@@ -12,6 +12,7 @@ import {
   normalizeText, fmt, fmt2, fmtMilhares, cap, calcSequestro, calcMunicao,
   calcArmasGrandeQtde, calcItensIlegais, calcDroga,
   obterItemPorSinonimo, obterDrogaPorSinonimo, parseQuickInput, parseCrimesInput, getAllCrimesFlat,
+  calcFianca, FIANCA_VALOR_MES,
 } from "@/lib/utils";
 import { ITEM_BY_NAME } from "@/lib/item-weights";
 import EntriesPanel from "@/components/EntriesPanel";
@@ -300,6 +301,7 @@ export default function CalculadoraApp() {
   const [relAdvogado, setRelAdvogado] = useState("DPLS");
   const [relPercCoima, setRelPercCoima] = useState(100);
   const [relPercSentenca, setRelPercSentenca] = useState(100);
+  const [relFiancaMeses, setRelFiancaMeses] = useState(0);
   const [relatorio, setRelatorio] = useState("");
   const [relCCCAD, setRelCCCAD] = useState("");
   const [relMesesCAD, setRelMesesCAD] = useState(0);
@@ -969,6 +971,20 @@ export default function CalculadoraApp() {
       } else {
         linhas.push(`Sentença após mediação: ${mesesComMediação.toFixed(0)} meses (${relPercSentenca}%)`);
       }
+      if (relFiancaMeses > 0) {
+        const fianca = calcFianca(mesesComMediação, relFiancaMeses);
+        if (fianca.maxMeses === 0) {
+          linhas.push(`Fiança: sem direito (pena de ${mesesComMediação.toFixed(0)} meses — só a partir de 20 meses)`);
+        } else {
+          const pedido = Math.floor(relFiancaMeses) > fianca.maxMeses
+            ? ` — pedidos ${Math.floor(relFiancaMeses)}, máximo ${fianca.maxMeses} para esta pena`
+            : "";
+          linhas.push(
+            `Fiança: ${fianca.meses} meses × ${fmt2(FIANCA_VALOR_MES)} € = ${fmt2(fianca.custo)} €${pedido}`
+          );
+          linhas.push(`Sentença final: ${fianca.mesesFinal.toFixed(0)} meses`);
+        }
+      }
       linhas.push("");
     }
 
@@ -1587,6 +1603,30 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
                 <div><label className={labelCls}>% Coima:</label><input type="number" value={relPercCoima} onChange={e => setRelPercCoima(Number(e.target.value))} className={inputCls} /></div>
                 <div><label className={labelCls}>% Sentença:</label><input type="number" value={relPercSentenca} onChange={e => setRelPercSentenca(Number(e.target.value))} className={inputCls} /></div>
               </div>
+            </div>
+
+            {/* Fiança */}
+            <div className={`bg-slate-900/60 backdrop-blur-md rounded-xl p-5 border border-white/5 ${neonShadow}`}>
+              <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-300 mb-4">⚖️ Fiança ({fmt2(FIANCA_VALOR_MES)} € / mês)</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className={labelCls}>Meses a pagar:</label>
+                  <input type="number" min={0} value={relFiancaMeses} onChange={e => setRelFiancaMeses(Number(e.target.value))} className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}>Custo da fiança:</label>
+                  <div className={`${inputCls} text-amber-400`}>{fmt2(Math.max(0, Math.floor(relFiancaMeses)) * FIANCA_VALOR_MES)} €</div>
+                </div>
+                <div>
+                  <label className={labelCls}>Máx. conforme a pena:</label>
+                  <div className={`${inputCls} text-gray-300`}>60 meses → 30 · 30–60 → 20 · 20–30 → 15</div>
+                </div>
+              </div>
+              <p className="text-[10px] text-gray-500 mt-3">
+                O arguido paga {fmt2(FIANCA_VALOR_MES)} € por cada mês que quer reduzir. Penas de 60 meses podem reduzir até 30 meses;
+                penas entre 30 e 60 meses até 20; entre 20 e 30 meses até 15; penas de 20 meses ou menos não têm direito a fiança.
+                O valor é limitado automaticamente ao máximo de cada pena.
+              </p>
             </div>
 
             {/* Entradas Registadas */}
