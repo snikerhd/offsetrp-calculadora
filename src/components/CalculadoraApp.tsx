@@ -988,19 +988,16 @@ export default function CalculadoraApp() {
       return { cc: ccFianca, pena, fianca: calcFianca(pena, dados.meses) };
     });
 
-    if (fiancasAcordadas.length === 0) {
-      linhas.push("Fiança acordada por parte de: (nenhuma fiança acordada)");
+    // Só os CC. O detalhe (coima, sentença, fiança e sentença final) sai em baixo,
+    // no bloco de cada CC.
+    const ccsComFianca = fiancasAcordadas
+      .filter(({ fianca }) => fianca.meses > 0)
+      .map(({ cc: ccFianca }) => `CC ${ccFianca}`);
+
+    if (ccsComFianca.length === 0) {
+      linhas.push("Fiança acordada por parte de: sem fiança");
     } else {
-      linhas.push("Fiança acordada por parte de:");
-      for (const { cc: ccFianca, pena, fianca } of fiancasAcordadas) {
-        if (fianca.maxMeses === 0) {
-          linhas.push(`  CC ${ccFianca} — sem direito a fiança (pena de ${pena.toFixed(0)} meses)`);
-        } else {
-          linhas.push(
-            `  CC ${ccFianca} — ${fianca.meses} meses × ${fmt2(FIANCA_VALOR_MES)} € = ${fmt2(fianca.custo)} € (sentença final: ${fianca.mesesFinal.toFixed(0)} meses)`
-          );
-        }
-      }
+      linhas.push(`Fiança acordada por parte de: ${ccsComFianca.join(", ")}`);
     }
     linhas.push("");
 
