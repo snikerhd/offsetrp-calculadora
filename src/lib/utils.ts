@@ -46,6 +46,41 @@ export function calcSequestro(civis: number, funcionarios: number): number {
   return civis * 9000 + funcionarios * 15000;
 }
 
+// ==================== SISTEMA DE FIANÇAS ====================
+// Código Penal / OFFSET RP: o arguido pode pagar a fiança ao mês para reduzir
+// a pena de prisão. Valor fixo de 30.000 € por cada mês pago.
+export const FIANCA_VALOR_MES = 30000;
+
+// Máximo de meses que podem ser pagos, conforme a duração da pena.
+// Texto do Código Penal: "redução até 30 meses em penas com a duração de 60
+// meses; até 20 meses em penas superiores a 30 e inferiores a 60; até 15 meses
+// em penas superiores a 20 e inferiores a 30".
+// Ou seja, os intervalos são: 60 | ]30, 60[ | ]20, 30[.
+// O documento não diz nada para penas exactamente de 30 meses (cai entre o 2.º
+// e o 3.º escalão); fica no escalão dos 15 meses, por ser o mais próximo do
+// limite superior do 3.º escalão. Penas acima de 60 não existem (máx. legal).
+export function fiancaMaxMeses(mesesPena: number): number {
+  if (mesesPena >= 60) return 30; // 60 meses (ou o máximo legal)
+  if (mesesPena > 30) return 20;  // > 30 e < 60
+  if (mesesPena > 20) return 15;  // > 20 e <= 30
+  return 0;                       // <= 20 meses: sem fiança
+}
+
+export function calcFianca(
+  mesesPena: number,
+  mesesAPagar: number
+): { maxMeses: number; meses: number; custo: number; mesesFinal: number } {
+  const maxMeses = fiancaMaxMeses(mesesPena);
+  const pedidos = Number.isFinite(mesesAPagar) ? Math.floor(mesesAPagar) : 0;
+  const meses = Math.max(0, Math.min(pedidos, maxMeses));
+  return {
+    maxMeses,
+    meses,
+    custo: meses * FIANCA_VALOR_MES,
+    mesesFinal: Math.max(0, mesesPena - meses),
+  };
+}
+
 // Calcula multa de munição (tabela oficial)
 export function calcMunicao(
   balasBaixo: number,
