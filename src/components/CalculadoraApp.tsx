@@ -1040,7 +1040,7 @@ export default function CalculadoraApp() {
           linhas.push(
             `Fiança: ${fianca.meses} meses × ${fmt2(FIANCA_VALOR_MES)} € = ${fmt2(fianca.custo)} €${pedido}`
           );
-          linhas.push(`Sentença final: ${fianca.mesesFinal.toFixed(0)} meses`);
+          linhas.push(`Total Coimas: ${fmt2(totalCC)} € | Sentença final: ${fianca.mesesFinal.toFixed(0)} meses`);
         }
       }
       linhas.push("");
