@@ -298,13 +298,12 @@ export default function CalculadoraApp() {
   const [relCP, setRelCP] = useState("");
   const [relObs, setRelObs] = useState("tentaram fugir mas foram apanhados passado alguns minutos.");
   const [relCCs, setRelCCs] = useState("");
-  const [relAdvogado, setRelAdvogado] = useState("DPLS");
-  const [relPercCoima, setRelPercCoima] = useState(100);
-  const [relPercSentenca, setRelPercSentenca] = useState(100);
   const [relMesesCAD, setRelMesesCAD] = useState(0);
   const [fiancaCC, setFiancaCC] = useState("");
   const [fiancaMeses, setFiancaMeses] = useState(0);
-  const [fiancaPorCC, setFiancaPorCC] = useState<Record<string, number>>({});
+  // guarda os meses pagos e a pena que o CC tinha quando a fiança foi aplicada,
+  // para a linha nunca desaparecer do relatório por falta dos meses no CAD
+  const [fiancaPorCC, setFiancaPorCC] = useState<Record<string, { meses: number; pena: number }>>({});
   const [relatorio, setRelatorio] = useState("");
   const [relCCCAD, setRelCCCAD] = useState("");
   const [relValorCAD, setRelValorCAD] = useState(0);
@@ -385,10 +384,9 @@ export default function CalculadoraApp() {
     ])
   );
 
-  // Pena de prisão de um CC: meses do CAD (máx. legal 60) com a percentagem
-  // de sentença da mediação aplicada. É esta a pena que a fiança pode reduzir.
-  const penaDoCC = (cc: string) =>
-    Math.min(resumoCADdoCC(cc).meses, 60) * (relPercSentenca / 100);
+  // Pena de prisão de um CC: meses registados no CAD (máx. legal 60).
+  // É esta a pena que a fiança pode reduzir.
+  const penaDoCC = (cc: string) => Math.min(resumoCADdoCC(cc).meses, 60);
 
   // Meses de prisão e valor que já estão registados no CAD desse CC.
   const resumoCADdoCC = (cc: string) => {
@@ -824,7 +822,14 @@ export default function CalculadoraApp() {
     // Também inclui CCs que tenham coimas CAD ou Extras registadas.
     const ccsManuais = relCCs.trim().split("\n").map(l => l.trim()).filter(Boolean);
     const ccsComDados = Array.from(new Set([...Object.keys(cadPorCC), ...Object.keys(extraPorCC)]));
-    const ccs = Array.from(new Set([...ccsManuais, ...relImagens.map(img => img.cc), ...Object.keys(relOcrPorCC), ...ccsComDados]));
+    // Inclui também CCs que só tenham fiança aplicada, senão não saíam no relatório.
+    const ccs = Array.from(new Set([
+      ...ccsManuais,
+      ...relImagens.map(img => img.cc),
+      ...Object.keys(relOcrPorCC),
+      ...ccsComDados,
+      ...Object.keys(fiancaPorCC),
+    ]));
     const linhas: string[] = [];
 
     let resumo = "📝 Resumo:\n";
@@ -970,10 +975,6 @@ export default function CalculadoraApp() {
       linhas.push("");
     }
 
-    linhas.push("------------------------------- MEDIAÇÃO -------------------------------");
-    linhas.push(`Mediação ao cargo da ${relAdvogado} devido ao facto de não se encontrarem advogados presentes ao serviço no momento da detenção. A mediação foi efetuada após acordo mútuo entre ambas as partes, sendo a coima a ${relPercCoima}% e a sentença a ${relPercSentenca}%.`);
-    linhas.push("");
-
     for (const cc of ccs) {
       const cadEntries = cadPorCC[cc] || [];
       const extraEntries = extraPorCC[cc] || [];
@@ -989,21 +990,21 @@ export default function CalculadoraApp() {
       const totalExtras = extraEntries.reduce((s, e) => s + e.valor, 0) + ocrExtraTotal;
       const totalCC = cadEntries.reduce((s, e) => s + e.multa, 0) + totalExtras + sequestroMultaRel;
       const mesesCC = cadEntries.reduce((s, e) => s + e.meses, 0);
-      const coimaFinal = totalCC * (relPercCoima / 100);
       linhas.push(cc);
-      linhas.push(`Coima Total: ${fmt2(coimaFinal)} €`);
-      const mesesBaseCapped = Math.min(mesesCC, 60);
-      const mesesComMediação = mesesBaseCapped * (relPercSentenca / 100);
+      linhas.push(`Coima Total: ${fmt2(totalCC)} €`);
+      const mesesPena = Math.min(mesesCC, 60);
       if (mesesCC > 60) {
-        linhas.push(`Sentença após mediação: ${mesesComMediação.toFixed(0)} meses (${relPercSentenca}% de ${mesesBaseCapped})`);
+        linhas.push(`Sentença: ${mesesPena.toFixed(0)} meses (máx. 60 meses)`);
       } else {
-        linhas.push(`Sentença após mediação: ${mesesComMediação.toFixed(0)} meses (${relPercSentenca}%)`);
+        linhas.push(`Sentença: ${mesesPena.toFixed(0)} meses`);
       }
-      const mesesFianca = fiancaPorCC[cc] || 0;
+      const fiancaGuardada = fiancaPorCC[cc] || fiancaPorCC[cc.trim()] || fiancaPorCC[cc.toUpperCase()];
+      const mesesFianca = fiancaGuardada?.meses || 0;
       if (mesesFianca > 0) {
-        const fianca = calcFianca(mesesComMediação, mesesFianca);
+        const penaFianca = mesesPena > 0 ? mesesPena : (fiancaGuardada?.pena || 0);
+        const fianca = calcFianca(penaFianca, mesesFianca);
         if (fianca.maxMeses === 0) {
-          linhas.push(`Fiança: sem direito (pena de ${mesesComMediação.toFixed(0)} meses — só penas acima de 20 meses)`);
+          linhas.push(`Fiança: sem direito (pena de ${penaFianca.toFixed(0)} meses — só penas acima de 20 meses)`);
         } else {
           const pedido = mesesFianca > fianca.maxMeses
             ? ` — pedidos ${mesesFianca}, máximo ${fianca.maxMeses} para esta pena`
@@ -1026,6 +1027,10 @@ export default function CalculadoraApp() {
     const cc = fiancaCC.trim();
     if (!cc) { showAlert("Escolhe o CC."); return; }
     const pena = penaDoCC(cc);
+    if (pena <= 0) {
+      showAlert(`O CC ${cc} não tem meses no CAD. Regista a pena do CC no cartão "Valor do CAD" (CC / Meses / Valor) e volta a aplicar a fiança.`);
+      return;
+    }
     const max = fiancaMaxMeses(pena);
     if (max === 0) {
       showAlert(`A pena do CC ${cc} (${pena.toFixed(0)} meses) não tem direito a fiança (só acima de 20 meses).`);
@@ -1034,7 +1039,7 @@ export default function CalculadoraApp() {
     if (!fiancaMeses || fiancaMeses <= 0) { showAlert("Indica os meses que foram pagos."); return; }
     const pedidos = Math.floor(fiancaMeses);
     const meses = Math.min(pedidos, max);
-    setFiancaPorCC(prev => ({ ...prev, [cc]: meses }));
+    setFiancaPorCC(prev => ({ ...prev, [cc]: { meses, pena } }));
     setFiancaMeses(0);
     const custo = meses * FIANCA_VALOR_MES;
     showAlert(
@@ -1171,7 +1176,14 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
       <div className="border-b border-white/10 bg-slate-950/90 px-4 py-3 z-10 relative">
         <div className="max-w-7xl mx-auto flex items-center gap-3 flex-wrap">
           <label className="text-sm font-bold text-white">CC Atual:</label>
-          <input value={ccAtual} onChange={e => setCcAtual(e.target.value)} className={`${inputCls} !w-40`} />
+          <input
+            value={ccAtual}
+            onChange={e => setCcAtual(e.target.value)}
+            className={`${inputCls} !w-40`}
+            name="codigo-cidadao-atual"
+            autoComplete="off"
+            inputMode="numeric"
+          />
           <div className="px-3 py-1 rounded-lg bg-neutral-900/80 border border-white/10">
             <span className="text-sm text-gray-400">Extra: <strong className="text-amber-400">{fmt2(totalExtra)} €</strong></span>
             <span className="mx-2 text-gray-600">|</span>
@@ -1558,7 +1570,17 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
             <div className={`bg-slate-900/60 backdrop-blur-md rounded-xl p-5 border border-white/5 ${neonShadow}`}>
               <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-300 mb-4">📋 Valor do CAD</h2>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div><label className={labelCls}>CC:</label><input value={relCCCAD} onChange={e => setRelCCCAD(e.target.value)} className={inputCls} /></div>
+                <div>
+                  <label className={labelCls}>CC (Cartão de Cidadão):</label>
+                  <input
+                    value={relCCCAD}
+                    onChange={e => setRelCCCAD(e.target.value)}
+                    className={inputCls}
+                    name="codigo-cidadao"
+                    autoComplete="off"
+                    inputMode="numeric"
+                  />
+                </div>
                 <div><label className={labelCls}>Meses:</label><input type="number" value={relMesesCAD} onChange={e => setRelMesesCAD(Number(e.target.value))} className={inputCls} /></div>
                 <div><label className={labelCls}>Valor (€):</label><input type="number" value={relValorCAD} onChange={e => setRelValorCAD(Number(e.target.value))} className={inputCls} /></div>
                 <div className="flex items-end"><button onClick={addValorCAD} className={`w-full py-2 rounded text-xs font-bold uppercase ${fillBtnTheme} cursor-pointer`}>Adicionar</button></div>
@@ -1580,6 +1602,9 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
                   onChange={e => setRelOcrCC(e.target.value)}
                   className={inputCls}
                   placeholder="222"
+                  name="codigo-cidadao-ocr"
+                  autoComplete="off"
+                  inputMode="numeric"
                 />
               </div>
               <OcrBlock
@@ -1656,16 +1681,6 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
               <textarea value={relCCs} onChange={e => setRelCCs(e.target.value)} rows={4} className={inputCls} placeholder={"222\n333"} />
             </div>
 
-            {/* Mediação */}
-            <div className={`bg-slate-900/60 backdrop-blur-md rounded-xl p-5 border border-white/5 ${neonShadow}`}>
-              <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-300 mb-4">🤝 Mediação</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div><label className={labelCls}>Advogado:</label><input value={relAdvogado} onChange={e => setRelAdvogado(e.target.value)} className={inputCls} /></div>
-                <div><label className={labelCls}>% Coima:</label><input type="number" value={relPercCoima} onChange={e => setRelPercCoima(Number(e.target.value))} className={inputCls} /></div>
-                <div><label className={labelCls}>% Sentença:</label><input type="number" value={relPercSentenca} onChange={e => setRelPercSentenca(Number(e.target.value))} className={inputCls} /></div>
-              </div>
-            </div>
-
             {/* Fiança */}
             <div className={`bg-slate-900/60 backdrop-blur-md rounded-xl p-5 border border-white/5 ${neonShadow}`}>
               <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-300 mb-4">⚖️ Fiança ({fmt2(FIANCA_VALOR_MES)} € / mês)</h2>
@@ -1680,13 +1695,18 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
                   <>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                       <div>
-                        <label className={labelCls}>CC:</label>
+                        <label className={labelCls}>CC (Cartão de Cidadão):</label>
                         <input
                           list="ccs-fianca"
                           value={fiancaCC}
                           onChange={e => setFiancaCC(e.target.value)}
                           className={inputCls}
                           placeholder={ccsDoRelatorio.length ? "Escolhe o CC" : "Sem CC no relatório"}
+                          name="codigo-cidadao-fianca"
+                          autoComplete="off"
+                          inputMode="numeric"
+                          autoCorrect="off"
+                          spellCheck={false}
                         />
                         <datalist id="ccs-fianca">
                           {ccsDoRelatorio.map(c => <option key={c} value={c} />)}
@@ -1719,9 +1739,10 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
 
                     {Object.keys(fiancaPorCC).length > 0 && (
                       <div className="mt-4 space-y-2">
-                        {Object.entries(fiancaPorCC).map(([c, m]) => {
-                          const p = penaDoCC(c);
-                          const f = calcFianca(p, m);
+                        {Object.entries(fiancaPorCC).map(([c, dados]) => {
+                          const penaDinamica = penaDoCC(c);
+                          const p = penaDinamica > 0 ? penaDinamica : dados.pena;
+                          const f = calcFianca(p, dados.meses);
                           return (
                             <div key={c} className="flex items-center justify-between bg-black/30 rounded-lg border border-white/5 px-3 py-2 text-xs">
                               <span className="text-white font-bold">CC {c}</span>
@@ -1743,7 +1764,7 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
                 O arguido paga {fmt2(FIANCA_VALOR_MES)} € por cada mês que quer reduzir. Escalões do Código Penal:
                 pena de 60 meses reduz até 30 meses · pena superior a 30 e inferior a 60 reduz até 20 ·
                 pena superior a 20 e até 30 meses reduz até 15 · pena de 20 meses ou menos não tem direito a fiança.
-                A pena de cada CC vem dos crimes registados no CAD, já com a % de sentença da mediação.
+                A pena de cada CC vem dos crimes registados no CAD.
               </p>
             </div>
 
