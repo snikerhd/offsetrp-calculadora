@@ -298,6 +298,7 @@ export default function CalculadoraApp() {
   const [relCP, setRelCP] = useState("");
   const [relObs, setRelObs] = useState("tentaram fugir mas foram apanhados passado alguns minutos.");
   const [relCCs, setRelCCs] = useState("");
+  const [relAdvogado, setRelAdvogado] = useState("DPLS");
   const [relMesesCAD, setRelMesesCAD] = useState(0);
   const [fiancaCC, setFiancaCC] = useState("");
   const [fiancaMeses, setFiancaMeses] = useState(0);
@@ -974,6 +975,34 @@ export default function CalculadoraApp() {
       }
       linhas.push("");
     }
+
+    // ===== MEDIAÇÃO + FIANÇAS ACORDADAS =====
+    linhas.push("------------------------------- MEDIAÇÃO -------------------------------");
+    linhas.push(
+      `Mediação ao cargo da ${relAdvogado} devido ao facto de não se encontrarem advogados presentes ao serviço no momento da detenção. A mediação foi efetuada após acordo mútuo entre ambas as partes.`
+    );
+
+    const fiancasAcordadas = Object.entries(fiancaPorCC).map(([ccFianca, dados]) => {
+      const penaDinamica = penaDoCC(ccFianca);
+      const pena = penaDinamica > 0 ? penaDinamica : dados.pena;
+      return { cc: ccFianca, pena, fianca: calcFianca(pena, dados.meses) };
+    });
+
+    if (fiancasAcordadas.length === 0) {
+      linhas.push("Fiança acordada por parte de: (nenhuma fiança acordada)");
+    } else {
+      linhas.push("Fiança acordada por parte de:");
+      for (const { cc: ccFianca, pena, fianca } of fiancasAcordadas) {
+        if (fianca.maxMeses === 0) {
+          linhas.push(`  CC ${ccFianca} — sem direito a fiança (pena de ${pena.toFixed(0)} meses)`);
+        } else {
+          linhas.push(
+            `  CC ${ccFianca} — ${fianca.meses} meses × ${fmt2(FIANCA_VALOR_MES)} € = ${fmt2(fianca.custo)} € (sentença final: ${fianca.mesesFinal.toFixed(0)} meses)`
+          );
+        }
+      }
+    }
+    linhas.push("");
 
     for (const cc of ccs) {
       const cadEntries = cadPorCC[cc] || [];
@@ -1679,6 +1708,14 @@ const labelCls = "block text-xs font-bold text-gray-400 uppercase tracking-wider
             <div className={`bg-slate-900/60 backdrop-blur-md rounded-xl p-5 border border-white/5 ${neonShadow}`}>
               <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-300 mb-4">👥 CC dos Suspeitos (um por linha)</h2>
               <textarea value={relCCs} onChange={e => setRelCCs(e.target.value)} rows={4} className={inputCls} placeholder={"222\n333"} />
+            </div>
+
+            {/* Mediação */}
+            <div className={`bg-slate-900/60 backdrop-blur-md rounded-xl p-5 border border-white/5 ${neonShadow}`}>
+              <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-300 mb-4">🤝 Mediação</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div><label className={labelCls}>Advogado:</label><input value={relAdvogado} onChange={e => setRelAdvogado(e.target.value)} className={inputCls} /></div>
+              </div>
             </div>
 
             {/* Fiança */}
