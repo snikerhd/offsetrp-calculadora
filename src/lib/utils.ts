@@ -197,6 +197,17 @@ const SYNONYMS_ITENS: Record<string, string> = {
   "barra de ouro": "Bens de assalto a casa",
   "barra ouro": "Bens de assalto a casa",
   "coroa": "Bens de assalto a casa",
+  // Itens novos do Código Penal (tribunal) — o OCR lê-os sem o "de"
+  "colar esmeralda": "Colar de Esmeralda",
+  "colar de esmeralda": "Colar de Esmeralda",
+  "colar safira": "Colar de Safira",
+  "colar de safira": "Colar de Safira",
+  "diamante rosa": "Diamante Rosa",
+  "caixa mercearia": "Caixa de Mercearia",
+  "caixa de mercearia": "Caixa de Mercearia",
+  "pen malware": "Pen Malware",
+  "lotaria": "Lotaria",
+  "berbequim": "Berbequim",
   // Algemas
   "eletronicos": "Eletrónicos",
   "eletrónico": "Eletrónicos",
@@ -608,17 +619,25 @@ export function obterItemPorSinonimo(nome: string): string | null {
     }
   }
   
-  // 4. Pesquisa parcial reversa - termo de busca contém parte do nome
+  // 4. Pesquisa parcial reversa - termo de busca contém parte do nome.
+  //    Escolhe a correspondência com MAIS letras coincidentes. Antes devolvia
+  //    a primeira que acertasse numa palavra, o que fazia "colar safira" cair
+  //    em "Colar de Esmeralda" (a palavra "colar" bastava).
+  let melhor: string | null = null;
+  let melhorScore = 0;
   for (const key of keys) {
-    const keyNorm = normalizeText(key);
-    const words = keyNorm.split(" ");
+    const words = normalizeText(key).split(" ").filter((w) => w.length > 2);
+    let score = 0;
     for (const word of words) {
-      if (normalized.includes(word) && word.length > 2) {
-        return key;
-      }
+      if (normalized.includes(word)) score += word.length;
+    }
+    if (score > melhorScore) {
+      melhorScore = score;
+      melhor = key;
     }
   }
-  
+  if (melhor) return melhor;
+
   return null;
 }
 

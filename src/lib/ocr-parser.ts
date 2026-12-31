@@ -134,6 +134,11 @@ function recoverCorruptedQty(text: string, used: Set<string>): string {
 }
 
 const ALIASES: Array<[string, string, number?]> = [
+  // Itens novos do Código Penal (tribunal): o OCR aparece sem o "de"
+  ["colar esmeralda", "colar de esmeralda"],
+  ["colar safira", "colar de safira"],
+  ["caixa mercearia", "caixa de mercearia"],
+  ["malware pen", "pen malware"],
   ["acessorios", "acessorios para armas", 0.1],
   ["porte de arma", "porte de arma branca"],
   ["strawberry shortcake", "strawberry shortcake"],
