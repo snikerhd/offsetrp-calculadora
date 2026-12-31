@@ -1019,7 +1019,9 @@ export default function CalculadoraApp() {
       linhas.push(cc);
       linhas.push(`Coima Total: ${fmt2(totalCC)} €`);
       const mesesPena = Math.min(mesesCC, 60);
-      if (mesesCC > 60) {
+      if (mesesCC <= 0) {
+        linhas.push("Sem sentença");
+      } else if (mesesCC > 60) {
         linhas.push(`Sentença: ${mesesPena.toFixed(0)} meses (máx. 60 meses)`);
       } else {
         linhas.push(`Sentença: ${mesesPena.toFixed(0)} meses`);
